@@ -511,6 +511,11 @@ func TestRejectSymlinkStorageWithoutChangingTargets(t *testing.T) {
 			if err := os.WriteFile(targetFile, raw, 0644); err != nil {
 				t.Fatal(err)
 			}
+			// WriteFile is subject to umask; pin the fixture mode the
+			// unchanged-target assertion below expects.
+			if err := os.Chmod(targetFile, 0644); err != nil {
+				t.Fatal(err)
+			}
 			if symlinkDirectory {
 				if err := os.Symlink(target, filepath.Join(root, ".atel")); err != nil {
 					t.Fatal(err)
