@@ -34,7 +34,7 @@ Then start `Pi`, `omp`, or `Codex` from that project. `Pi` must trust the projec
 
 `atel init` adds `.atel/` to `.gitignore`, installs a project skill that reads `atel skill`, and configures recording for supported agents on `PATH`. Re-run it after installing another agent. Use `atel init --storage-only` to create just the database.
 
-**Recordings stay local but can contain prompts, source code, and credentials.** `atel` does not redact secrets or delete old recordings. Review generated extensions and hooks before committing them: they contain machine-specific paths.
+**Recordings stay local but can contain prompts, source code, and credentials.** `atel` does not redact secrets or delete old recordings. Review generated extensions and hooks before committing them: they contain machine-specific paths. The database is local evidence, not tamper-evident audit: any process running as you can edit it, so it is not a chain of custody. One event is limited to 16 MiB; a larger event fails visibly instead of being recorded.
 
 ## Where atel fits into a harness
 

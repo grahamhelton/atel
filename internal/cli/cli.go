@@ -329,9 +329,14 @@ func (a *App) ingest(ctx context.Context, args []string) error {
 
 func (a *App) payload(file string) ([]byte, error) {
 	if file == "-" {
-		return io.ReadAll(a.in)
+		return readBounded(a.in, maxEventBytes, "event payload")
 	}
-	raw, err := os.ReadFile(file)
+	f, err := os.Open(file)
+	if err != nil {
+		return nil, fmt.Errorf("read payload: %w", err)
+	}
+	defer f.Close()
+	raw, err := readBounded(f, maxEventBytes, "event payload")
 	if err != nil {
 		return nil, fmt.Errorf("read payload: %w", err)
 	}
@@ -344,7 +349,7 @@ func (a *App) hook(ctx context.Context, args []string) error {
 	if len(args) != 1 || args[0] != "codex" {
 		return usage("hook requires codex")
 	}
-	raw, err := io.ReadAll(a.in)
+	raw, err := readBounded(a.in, maxEventBytes, "hook event")
 	if err != nil {
 		return err
 	}

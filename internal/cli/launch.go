@@ -80,11 +80,9 @@ func (a *App) launch(ctx context.Context, args []string) (int, error) {
 	if stream {
 		captureMode = "codex exec JSONL"
 	}
-	recordedArgs := args
-	if name == "pi" {
-		// Keep prompts and API keys in Pi argv out of the launch event.
-		recordedArgs = []string{name}
-	}
+	// Keep prompts and API keys in argv out of the launch event, for every
+	// harness. The capture mode already records how events were collected.
+	recordedArgs := []string{name}
 	payload, err := json.Marshal(map[string]any{"command": recordedArgs, "working_directory": cwd, "capture": captureMode, "started_at": session.StartedAt, "recorder_version": a.version})
 	if err != nil {
 		return 0, err
@@ -212,7 +210,12 @@ func (a *App) captureStream(ctx context.Context, s *store.Store, session model.S
 	source := ""
 	var first error
 	for {
-		line, readErr := reader.ReadBytes('\n')
+		line, oversized, readErr := nextStreamLine(reader, maxEventBytes, a.out)
+		if oversized && first == nil {
+			// The line was forwarded exactly while draining; only recording
+			// it failed, and later lines are still captured.
+			first = fmt.Errorf("Codex stream line exceeds %d bytes", maxEventBytes)
+		}
 		if len(line) > 0 {
 			input, err := adapters.Normalize("codex", session.ID, line)
 			if err == nil {
